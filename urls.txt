@@ -1,0 +1,15 @@
+# Newsletter URLs Template
+# Format: [type:]url where type can be blog, pdf, or crawl
+# If no type is specified, 'blog' is assumed
+
+# Blog posts (default type)
+https://example.com/article1
+blog:https://example.com/article2
+
+# PDF documents
+pdf:https://example.com/document.pdf
+
+# Crawl sites (will process main page + first-level links)
+crawl:https://example.com/site
+
+# Comments start with # and are ignored
