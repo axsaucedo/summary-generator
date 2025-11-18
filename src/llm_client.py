@@ -1,6 +1,6 @@
 import time
 import logging
-from typing import Optional, List
+from typing import Optional, List, Literal
 from openai import OpenAI
 from zign.api import get_token
 from .models import AppConfig
@@ -26,24 +26,36 @@ class LLMClient:
             logger.error(f"Failed to initialize zLLM client: {e}")
             raise
 
-    def _make_request(self, messages: List[dict], max_retries: int = 3) -> Optional[str]:
+    def _make_request(self, prompt: str, system_prompt: str = "", max_retries: int = 1, prompt_type: Literal['text', 'image'] = 'text') -> Optional[str]:
         """Make a request to the LLM with retry logic"""
+        if prompt_type == 'text':
+            tool_type = 'web_search_preview'
+        elif prompt_type == 'image':
+            tool_type = 'image_generation'
+        else:
+            logger.error(f"Wrong prompt type param provided: {prompt_type}")
+            return None
         for attempt in range(max_retries):
             try:
-                completion = self._client.chat.completions.create(
+                response = self._client.responses.create(
                     model=self.config.model,
-                    messages=messages,
-                    max_tokens=self.config.max_tokens,
+                    input=prompt,
+                    instructions=system_prompt,
                     temperature=self.config.temperature,
-                    n=1,
-                    stream=False
+                    tools=[{ 'type': tool_type }],
                 )
 
-                if completion.choices and completion.choices[0].message:
-                    return completion.choices[0].message.content.strip()
-                else:
+                if response.error:
+                    logger.warning(f"Error response from LLM: {response.error}")
+                    return None
+                elif not response.output_text:
                     logger.warning("Empty response from LLM")
                     return None
+
+                if prompt_type == 'image':
+                    return response.output[0].result if response.output else None
+                else:
+                    return response.output_text
 
             except Exception as e:
                 logger.warning(f"LLM request attempt {attempt + 1} failed: {e}")
@@ -58,12 +70,8 @@ class LLMClient:
     def check_url_accessibility(self, url: str) -> bool:
         """Check if the LLM can access the URL content directly"""
         prompt = self.config.prompts.url_accessibility_prompt + url
-        messages = [
-            {"role": "system", "content": self.config.prompts.system_prompt},
-            {"role": "user", "content": prompt}
-        ]
 
-        response = self._make_request(messages)
+        response = self._make_request(prompt, self.config.prompts.system_prompt)
         if response:
             # Look for yes/no in the response (case insensitive)
             response_lower = response.lower().strip()
@@ -81,12 +89,8 @@ class LLMClient:
     def generate_summary_from_url(self, url: str) -> Optional[str]:
         """Generate summary when LLM can access URL directly"""
         prompt = self.config.prompts.llm_direct_summary_prompt + url
-        messages = [
-            {"role": "system", "content": self.config.prompts.system_prompt},
-            {"role": "user", "content": prompt}
-        ]
 
-        return self._make_request(messages)
+        return self._make_request(prompt, self.config.prompts.system_prompt)
 
     def generate_summary_from_content(self, content: str, content_type: str = "content") -> Optional[str]:
         """Generate summary from parsed content"""
@@ -95,26 +99,14 @@ class LLMClient:
         else:
             prompt = self.config.prompts.parsed_content_summary_prompt + content
 
-        messages = [
-            {"role": "system", "content": self.config.prompts.system_prompt},
-            {"role": "user", "content": prompt}
-        ]
-
-        return self._make_request(messages)
+        return self._make_request(prompt, self.config.prompts.system_prompt)
 
     def generate_image(self, summary: str) -> Optional[str]:
         """Generate image based on summary - placeholder for image generation"""
-        # Note: This is a placeholder as the current zLLM setup may not support image generation
-        # In a real implementation, this would call an image generation API
-        logger.info("Image generation requested but not implemented yet")
-        return None
+        return self._make_request(summary, self.config.prompts.system_prompt)
 
     def extract_title_from_content(self, content: str) -> Optional[str]:
         """Extract title from content using LLM"""
         prompt = f"Extract the main title from this content. Respond with only the title, no additional text: {content[:1000]}"
-        messages = [
-            {"role": "system", "content": "You are a helpful assistant that extracts titles from content."},
-            {"role": "user", "content": prompt}
-        ]
 
-        return self._make_request(messages)
+        return self._make_request(prompt, self.config.prompts.system_prompt, prompt_type='image')

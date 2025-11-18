@@ -79,6 +79,10 @@ def process(
             else:
                 console.print(f"[green]Success:[/green] {content_item.url}")
 
+        # Generate images
+        console.print(f"\n[blue]Creating images...[/blue]")
+        processor.generate_images(content_items, output_dir=config.output_directory)
+
         # Generate output
         console.print("\n[blue]Generating newsletter...[/blue]")
         result = formatter.generate_markdown_output(content_items, config.output_directory)
@@ -142,14 +146,18 @@ def process_file(
         # Process URLs
         console.print(f"\n[blue]Processing URLs...[/blue]")
         content_items = []
-        for url_input in track(url_inputs, description="Processing URLs..."):
-            content_item = processor.process_single_url(url_input)
-            content_items.append(content_item)
+        #for url_input in track(url_inputs, description="Processing URLs..."):
+        #    content_item = processor.process_single_url(url_input)
+        #    content_items.append(content_item)
 
-            if content_item.error:
-                console.print(f"[red]Failed:[/red] {content_item.url} - {content_item.error}")
-            else:
-                console.print(f"[green]Success:[/green] {content_item.url}")
+        #    if content_item.error:
+        #        console.print(f"[red]Failed:[/red] {content_item.url} - {content_item.error}")
+        #    else:
+        #        console.print(f"[green]Success:[/green] {content_item.url}")
+
+        # Generate images
+        console.print(f"\n[blue]Creating images...[/blue]")
+        processor.generate_images(content_items, output_dir=config.output_directory)
 
         # Generate output
         console.print("\n[blue]Generating newsletter...[/blue]")

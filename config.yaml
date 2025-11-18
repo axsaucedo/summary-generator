@@ -1,7 +1,7 @@
 crawl_depth: 1
 default_url_type: blog
 max_tokens: 1024
-model: bedrock/anthropic.claude-sonnet-4-20250514-v1:0
+model: openai/gpt-5
 output_directory: ./output
 output_filename: newsletter.md
 prompts:
@@ -11,5 +11,5 @@ prompts:
   parsed_content_summary_prompt: 'Create a concise summary of this content for a newsletter: '
   pdf_summary_prompt: 'Create a concise summary of this PDF content for a newsletter: '
   system_prompt: You are a helpful assistant that creates newsletter content.
-  url_accessibility_prompt: 'Can you access and read the content at this URL: '
-temperature: 0.3
+  url_accessibility_prompt: 'Verify if you are able to access and read the content in the following URL. Reply only with a single word: yes or no; no other words.'
+temperature: 1

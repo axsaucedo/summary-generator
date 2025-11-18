@@ -1,5 +1,6 @@
 import logging
 from typing import List, Optional
+import base64
 from .models import URLInput, ContentItem, URLType, AppConfig
 from .llm_client import LLMClient
 from .url_handler import URLHandler
@@ -144,15 +145,19 @@ class ContentProcessor:
 
     def generate_images(self, content_items: List[ContentItem], output_dir: str) -> List[ContentItem]:
         """Generate images for content items that have summaries"""
-        # Note: Image generation is not implemented yet as it depends on the specific
-        # image generation API available in the zLLM setup
-        logger.info("Image generation requested but not implemented yet")
-
+        print("here")
         for i, item in enumerate(content_items):
             if item.summary and not item.error:
-                # Placeholder image path
-                item.image_path = f"./images/article_{i+1}.png"
-                logger.info(f"Would generate image for {item.url}: {item.image_path}")
+                item.image_path = f"{output_dir}/images/article_{i+1}.png"
+                logger.info(f"Generating image for {item.url}: {item.image_path}")
+                image_base64 = self.llm_client.generate_image(item.summary)
+                if not image_base64:
+                    logger.error(f"Failed to generate image for {item.url}")
+                else:
+                    logger.info(f"content of image file: {image_base64}")
+                    logger.info(f"content of image file decode: {base64.b64decode(image_base64)}")
+                    with open(item.image_path, 'wb') as f:
+                        f.write(base64.b64decode(image_base64))
 
         return content_items
 
